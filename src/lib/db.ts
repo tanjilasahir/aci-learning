@@ -1,6 +1,7 @@
 import "server-only";
 import { SCHEMA, SCHEMA_VERSION, TABLES } from "./schema";
 import { seed } from "./seed";
+import { checkPassword, hashPassword } from "./password";
 
 export type Row = Record<string, any>;
 export type Q = <T extends Row = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
@@ -59,7 +60,23 @@ async function init() {
       await q("insert into settings values('schema',$1::jsonb)", [JSON.stringify(SCHEMA_VERSION)]);
     });
   }
+  await resetAdmin(d);
   return d;
+}
+/** Way back in for the first account: set RESET_ADMIN_PASSWORD where the site is hosted and redeploy. Each value works once. */
+async function resetAdmin(d: Driver) {
+  const pw = process.env.RESET_ADMIN_PASSWORD?.trim(); if (!pw) return;
+  if (pw.length < 12) return console.error("RESET_ADMIN_PASSWORD was ignored: use at least 12 characters.");
+  await d.tx(async (q) => {
+    await q("select pg_advisory_xact_lock(7226)");
+    const [last] = await q("select value from settings where key='admin_reset'"); if (last && (await checkPassword(pw, last.value))) return;
+    const hash = await hashPassword(pw);
+    const [u] = await q("update users set password_hash=$1,must_change=true,active=true,role='super_admin',failed_logins=0,locked_until=null where upper(staff_id)='ADMIN' returning id", [hash]);
+    if (!u) return console.error("RESET_ADMIN_PASSWORD was ignored: there is no account with Staff ID ADMIN.");
+    await q("delete from sessions where user_id=$1", [u.id]);
+    await q("insert into settings values('admin_reset',$1::jsonb) on conflict(key) do update set value=excluded.value", [JSON.stringify(hash)]);
+    await q("insert into audit_log(actor,action,target) values('Hosting settings','Reset the ADMIN password','ADMIN')");
+  });
 }
 const g = globalThis as unknown as { __db?: Promise<Driver> };
 const db = () => (g.__db ??= init().catch((e) => { g.__db = undefined; throw e; }));

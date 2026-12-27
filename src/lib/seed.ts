@@ -80,7 +80,7 @@ export async function seed(q: Q) {
     for (const [k, c] of cs.entries()) await q("insert into path_courses select $1,id,$3 from courses where title=$2", [id, c, k]);
   }
   const prod = process.env.NODE_ENV === "production";
-  const admin = process.env.ADMIN_PASSWORD || (prod && !process.env.DEMO_MODE ? "" : "Admin-2027");
+  const admin = process.env.ADMIN_PASSWORD?.trim() || (prod && !process.env.DEMO_MODE ? "" : "Admin-2027");
   if (!admin) throw new Error("ADMIN_PASSWORD is not set. Add it to the environment before the first start (see docs/SETUP.md).");
   await q("insert into users(staff_id,name,role,designation,department,password_hash,must_change) values('ADMIN','Platform Administrator','super_admin','Super Admin','Training & Development',$1,$2)", [await hashPassword(admin), !process.env.DEMO_MODE]);
   if (process.env.SKIP_DEMO_DATA !== "1") await seedDemo(q);

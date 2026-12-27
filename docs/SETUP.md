@@ -92,6 +92,10 @@ Open http://localhost:3000. The sign-in page lists the sample accounts. This dem
 | The video says it will not play here | The video's owner has blocked embedding, or the network blocks YouTube |
 | Assistant says it is not switched on | Add `ANTHROPIC_API_KEY` and turn it on in Settings |
 
+### Locked out of the ADMIN account
+
+`ADMIN_PASSWORD` is only used the first time the site starts. To get back in later, add a setting named `RESET_ADMIN_PASSWORD` with a new password of at least 12 characters and redeploy. Sign in as `ADMIN` with it, choose your own password, then delete the setting. Each value works once. Any lock-out ends too, and the reset is written to the activity log.
+
 ## For developers
 
 Next.js (App Router), TypeScript, Tailwind and PostgreSQL. The schema is in `src/lib/schema.ts` and is applied on first start. Every change goes through `src/lib/actions/run.ts`, which checks the role on the server. Row level security is enabled on every table with no policies, so a public Supabase key can read nothing. For native iPhone and Android apps later, keep this server and add a token sign-in beside the cookie one in `src/lib/auth.ts`.
