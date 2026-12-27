@@ -1,0 +1,2 @@
+import { Field } from "./ui";
+export const PasswordFields = () => <><Field label="Current password" name="current" type="password" autoComplete="current-password" required /><Field label="New password" name="next" type="password" autoComplete="new-password" minLength={8} required hint="At least 8 characters, with letters and a number." /><Field label="New password again" name="again" type="password" autoComplete="new-password" required /></>;

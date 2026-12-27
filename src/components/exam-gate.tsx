@@ -1,0 +1,16 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Camera, CameraOff } from "lucide-react";
+import { ActionForm } from "./form";
+import type { State } from "@/lib/actions/run";
+/** Rules, camera check and consent. The clock starts only when the form is accepted. */
+export function ExamGate({ begin, alt, altStatus, camera, snapshots, notice, rules }: { begin: (s: State, f: FormData) => Promise<State>; alt: (s: State, f: FormData) => Promise<State>; altStatus?: string; camera: boolean; snapshots: number; notice: string; rules: string[] }) {
+  const [st, set] = useState<"idle" | "on" | "no">("idle"), stream = useRef<MediaStream | null>(null); useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
+  const ask = async () => { try { stream.current = await navigator.mediaDevices.getUserMedia({ video: { width: 480, facingMode: "user" }, audio: false }); set("on"); } catch { set("no"); } };
+  return <div className="grid gap-5 lg:grid-cols-[1fr_340px]"><section className="card p-5"><h2>Before you start</h2><ul className="mt-3 list-disc space-y-1.5 pl-5">{rules.map((r) => <li key={r}>{r}</li>)}</ul>
+    <h2 className="mt-6">Privacy notice</h2><p className="mt-2 text-soft">{notice}</p>{camera && <p className="mt-2 text-soft">{snapshots ? `During the examination a still picture is saved about every ${snapshots} seconds for the Training Team.` : "No pictures or video are saved."}</p>}
+    <div className="mt-5"><ActionForm action={(s, f) => { document.documentElement.requestFullscreen?.().catch(() => {}); return begin(s, f); }} submit="Start examination" tone="go"><input type="hidden" name="camera" value={st === "on" ? "yes" : "no"} /><label className="flex items-start gap-3"><input type="checkbox" name="consent" required className="check mt-0.5" /><span>I have read the rules and the privacy notice, and I agree to sit this examination under them.</span></label></ActionForm></div></section>
+    {camera && <aside className="card self-start p-5"><h2>Camera check</h2><div className="my-3 grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-deep text-white/70">{st === "on" ? <video ref={(e) => { if (e && e.srcObject !== stream.current) e.srcObject = stream.current; }} autoPlay muted playsInline className="size-full -scale-x-100 object-cover" /> : st === "no" ? <CameraOff size={34} aria-hidden /> : <Camera size={34} aria-hidden />}</div>
+      {st === "on" ? <p className="font-semibold text-forest">Camera is working.</p> : <><p className="mb-3 text-sm text-soft">{st === "no" ? "The camera was not allowed or was not found. Allow it in your browser's site settings, then try again." : "Your browser will ask for permission."}</p><button className="btn btn-primary w-full" onClick={ask}>{st === "no" ? "Try again" : "Turn on camera"}</button></>}
+      <details className="mt-4 text-sm"><summary className="font-semibold text-blue">I cannot use a camera</summary><div className="mt-3">{altStatus === "pending" ? <p>Your request is with the Training Team. You will get a notification.</p> : <ActionForm action={alt} submit="Ask for an alternative"><div><label className="label" htmlFor="reason">What do you need?</label><textarea id="reason" name="reason" required className="field" /></div></ActionForm>}</div></details></aside>}</div>;
+}

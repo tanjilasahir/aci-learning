@@ -1,0 +1,7 @@
+import { Download } from "lucide-react";
+import { q } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { day } from "@/lib/format";
+import { Empty, Head, Pill } from "@/components/ui";
+export const metadata = { title: "Certificates" };
+export default async function Page() { const u = await requireUser(), cs = await q("select c.*,k.title from certificates c join courses k on k.id=c.course_id where c.user_id=$1 and (c.revoked_at is null or c.revoke_reason<>'Reissued') order by c.id desc", [u.id]); return <><Head title="Certificates" text="Each certificate has its own ID, which anyone can check." />{cs.length ? <ul className="grid gap-4 md:grid-cols-2">{cs.map((c) => <li key={c.id} className="card relative overflow-hidden p-5 pl-7"><span className={`absolute inset-y-0 left-0 w-2 ${c.revoked_at ? "bg-red" : "bg-leaf"}`} /><h2>{c.title}</h2><p className="mt-1 text-soft">Issued {day(c.issued_at)}{c.percent != null && `, result ${c.percent}%`}</p><p className="mt-1 font-mono text-sm">{c.code}</p>{c.revoked_at ? <div className="mt-3"><Pill tone="red">Revoked</Pill><p className="mt-1 text-sm">{c.revoke_reason}</p></div> : <div className="mt-4 flex flex-wrap gap-2"><a className="btn btn-primary btn-sm" target="_blank" href={`/api/certificate/${c.code}`}><Download size={16} aria-hidden />Download PDF</a><a className="btn btn-line btn-sm" target="_blank" href={`/verify/${c.code}`}>Public check page</a></div>}</li>)}</ul> : <Empty title="No certificates yet">Finish a course and pass its examination to earn your first one.</Empty>}</>; }

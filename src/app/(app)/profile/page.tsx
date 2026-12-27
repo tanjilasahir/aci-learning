@@ -1,0 +1,8 @@
+import { one } from "@/lib/db";
+import { requireUser, ROLE_NAMES } from "@/lib/auth";
+import { changePassword, logout, updateProfile } from "@/lib/actions/user";
+import { Card, Demo, Field, Head } from "@/components/ui";
+import { ActionForm } from "@/components/form";
+import { PasswordFields } from "@/components/password-fields";
+export const metadata = { title: "Profile" };
+export default async function Page() { const u = await requireUser(), m = u.manager_id ? await one("select name from users where id=$1", [u.manager_id]) : null; return <><Head title={u.name} text={u.staff_id}><Demo on={u.is_demo} /></Head><div className="grid gap-5 lg:grid-cols-2"><div className="grid content-start gap-5"><Card title="Employee record" text="Ask the Training Team to correct anything here."><dl className="grid grid-cols-2 gap-4">{[["Business unit", u.unit_name], ["Department", u.department], ["Designation", u.designation], ["Reporting manager", m?.name], ["Access", ROLE_NAMES[u.role]]].map(([k, v]) => <div key={k}><dt className="text-sm text-soft">{k}</dt><dd className="font-semibold">{v || "–"}</dd></div>)}</dl></Card><Card title="Contact"><ActionForm action={updateProfile}><Field label="Email" name="email" type="email" value={u.email} /></ActionForm></Card><Card title="Put the app on your phone"><p><b>iPhone:</b> open this site in Safari, tap Share, then Add to Home Screen.</p><p className="mt-2"><b>Android:</b> open it in Chrome, tap the menu, then Install app.</p></Card></div><div className="grid content-start gap-5"><Card title="Change password"><ActionForm action={changePassword} submit="Change password" reset><PasswordFields /></ActionForm></Card><form action={logout}><button className="btn btn-line">Sign out</button></form></div></div></>; }

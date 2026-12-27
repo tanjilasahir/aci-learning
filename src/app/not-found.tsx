@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound() { return <main className="grid min-h-dvh place-items-center p-6 text-center"><div><img src="/brand/aci.png" alt="ACI" className="mx-auto mb-5 size-20" /><h1>Page not found</h1><p className="mt-2 text-soft">It may have moved, or your account may not have access to it.</p><Link href="/dashboard" className="btn btn-primary mt-5">Go to my learning</Link></div></main>; }

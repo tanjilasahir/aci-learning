@@ -1,0 +1,5 @@
+import { redirect } from "next/navigation";
+import Link from "next/link";
+export const metadata = { title: "Verify a certificate" };
+export default async function Page({ searchParams }: { searchParams: Promise<{ code?: string }> }) { const { code } = await searchParams; if (code?.trim()) redirect(`/verify/${encodeURIComponent(code.trim().toUpperCase())}`);
+  return <main className="grid min-h-dvh place-items-center p-4"><div className="card page w-full max-w-md p-6"><img src="/brand/aci.png" alt="ACI" className="mb-5 size-16" /><h1>Verify a certificate</h1><p className="mt-1.5 mb-5 text-soft">Enter the certificate ID printed near the code on the certificate.</p><form className="grid gap-4"><div><label className="label" htmlFor="code">Certificate ID</label><input id="code" name="code" className="field uppercase" placeholder="ACI-2027-XXXXXXXX" required /></div><button className="btn btn-primary">Check certificate</button></form><p className="mt-5"><Link className="link" href="/">Back to ACI Learning</Link></p></div></main>; }

@@ -1,0 +1,2 @@
+import type { MetadataRoute } from "next";
+export default (): MetadataRoute.Manifest => ({ id: "/", name: "ACI Learning", short_name: "ACI Learning", description: "Courses, examinations and certificates for ACI employees.", start_url: "/dashboard", scope: "/", display: "standalone", background_color: "#f2f5f9", theme_color: "#0b2347", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
