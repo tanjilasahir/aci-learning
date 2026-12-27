@@ -6,25 +6,23 @@ Before you put real employees in, ask IT and HR which way they approve.
 
 ## Way A: Vercel with a hosted database
 
-You need a GitHub account, a Vercel account and a Neon or Supabase account. Vercel's free Hobby plan is for personal, non-commercial use, so a company site needs a paid plan. Check the current prices on their sites.
+You need a GitHub account that holds this code and a Vercel account. Vercel's free Hobby plan is for personal, non-commercial use, so a company site needs a paid plan. Check the current price on their site. Button names can change a little over time.
 
-1. **Put the code on GitHub.** Create a private repository and upload this folder.
-2. **Create the database.** In Neon or Supabase, create a project in a region near Bangladesh, such as Singapore. Copy the connection string that starts with `postgres://` or `postgresql://`. In Supabase, copy the *pooler* one.
-3. **Create the site.** In Vercel choose *Add New, Project* and pick the GitHub repository. Do not press Deploy yet.
-4. **Add the settings.** Open *Environment Variables* and add:
+1. **Import the code.** In Vercel choose *Add New, Project*, pick the `aci-learning` repository and press *Import*.
+2. **Add two settings.** Open *Environment Variables* before you deploy and add:
 
    | Name | Value |
    |---|---|
-   | `DATABASE_URL` | the connection string from step 2 |
    | `ADMIN_PASSWORD` | a strong password for the first account |
-   | `CRON_SECRET` | any long random text |
-   | `APP_URL` | the site's address, such as `https://learning.example.com` |
-   | `ANTHROPIC_API_KEY` | optional, for the AI assistant |
-   | `SKIP_DEMO_DATA` | optional, `1` to start without sample employees |
+   | `CRON_SECRET` | any 30 or more random letters and numbers |
 
-5. **Deploy.** Press Deploy. The tables, 25 courses and first account are created the first time someone opens the site.
+3. **Deploy.** The page will show an error until the database is connected. That is expected.
+4. **Connect the database.** In the project open *Storage*, create a *Neon* Postgres database, choose the Singapore region and connect it to this project. Then check under *Settings, Environment Variables* that `DATABASE_URL` is listed. If you use Supabase or another provider, add `DATABASE_URL` yourself with its connection string (in Supabase, the *pooler* one).
+5. **Deploy again.** Open *Deployments*, then the menu beside the newest one, then *Redeploy*. The tables, 25 courses and first account are created the first time someone opens the site.
 6. **Sign in** with Staff ID `ADMIN` and your `ADMIN_PASSWORD`. You are asked to choose a new one.
-7. **Use your own address.** In Vercel open *Settings, Domains*, add the address, and ask IT to create the DNS record shown. Update `APP_URL` and redeploy.
+7. **Use your own address.** In Vercel open *Settings, Domains*, add the address, and ask IT to create the DNS record shown. Add `APP_URL` with that address, such as `https://learning.example.com`, and redeploy.
+
+Optional settings: `ANTHROPIC_API_KEY` turns on the AI assistant. `SKIP_DEMO_DATA` set to `1` before the first visit starts without sample employees.
 
 Vercel limits each upload to about 4 MB. Host longer videos on YouTube (unlisted) or Vimeo and paste the link. Share larger documents by link.
 
