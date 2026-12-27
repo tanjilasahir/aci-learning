@@ -6,9 +6,14 @@ export type Row = Record<string, any>;
 export type Q = <T extends Row = Row>(sql: string, params?: unknown[]) => Promise<T[]>;
 type Driver = { q: Q; exec: (sql: string) => Promise<void>; tx: <T>(fn: (q: Q) => Promise<T>) => Promise<T> };
 
+/** Vercel's database integration can put a prefix before the name, such as STORAGE_DATABASE_URL. */
+function databaseUrl() {
+  const e = process.env; if (e.DATABASE_URL || e.POSTGRES_URL) return e.DATABASE_URL || e.POSTGRES_URL;
+  for (const end of ["_DATABASE_URL", "_POSTGRES_URL"]) { const k = Object.keys(e).sort().find((n) => n.endsWith(end) && /^postgres(ql)?:\/\//.test(e[n] ?? "")); if (k) return e[k]; }
+}
 /** Hosted: any PostgreSQL through DATABASE_URL. No URL (your own computer): an embedded PostgreSQL saved in ./data. */
 async function connect(): Promise<Driver> {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const url = databaseUrl();
   if (url) {
     const { Pool } = await import("pg");
     const u = new URL(url), mode = u.searchParams.get("sslmode");
@@ -61,3 +66,17 @@ const db = () => (g.__db ??= init().catch((e) => { g.__db = undefined; throw e; 
 export const q: Q = async (s, p) => (await db()).q(s, p);
 export const one = async <T extends Row = Row>(s: string, p?: unknown[]): Promise<T | undefined> => (await q<T>(s, p))[0];
 export const tx = async <T>(fn: (q: Q) => Promise<T>) => (await db()).tx(fn);
+
+/** Says in plain words what setup step is missing. Gives names of settings only, never their values. */
+export async function setupProblem(): Promise<string | null> {
+  if (process.env.VERCEL && !databaseUrl()) return "The database is not connected to this deployment. In Vercel, connect a Neon database under Storage, then redeploy.";
+  try { await db(); return null; } catch (e: any) {
+    const m = String(e?.message ?? ""), c = String(e?.code ?? "");
+    if (m.startsWith("ADMIN_PASSWORD")) return "ADMIN_PASSWORD is missing. Add it under Settings, Environment Variables, then redeploy.";
+    if (c === "ERR_INVALID_URL") return "DATABASE_URL is not a valid address. Copy the full connection string again, then redeploy.";
+    if (c === "28P01" || c === "28000") return "The database refused the user name or password in DATABASE_URL. Copy the connection string again, then redeploy.";
+    if (c === "3D000") return "The database named in DATABASE_URL does not exist.";
+    if (["ENOTFOUND", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "ECONNRESET"].includes(c)) return `The database could not be reached (${c}). Check that it is running and that DATABASE_URL is complete.`;
+    return `The database could not be prepared${/^[A-Z0-9_]{4,40}$/.test(c) ? ` (code ${c})` : ""}. The full reason is in the hosting logs.`;
+  }
+}
